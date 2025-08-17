@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prédiction de prix de voitures</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .form-container {
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        input:focus, select:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+            font-weight: 600;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #2980b9;
+        }
+        .result-container {
+            margin-top: 30px;
+            padding: 25px;
+            background: #e8f4fc;
+            border-radius: 8px;
+            border-left: 5px solid #3498db;
+        }
+        .result-title {
+            color: #2c3e50;
+            margin-top: 0;
+            border-bottom: 1px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .car-info {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .info-item {
+            margin-bottom: 8px;
+        }
+        .info-label {
+            font-weight: 600;
+            display: inline-block;
+            width: 150px;
+        }
+        .prediction {
+            font-size: 24px;
+            color: #27ae60;
+            font-weight: 700;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .error {
+            color: #e74c3c;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <h1>Estimation de prix de voiture</h1>
+    
+    <div class="form-container">
+        <form method="POST">
+            <div class="form-group">
+                <label for="car_name">Modèle de voiture:</label>
+                <input type="text" id="car_name" name="car_name" 
+                       placeholder="Ex: Hyundai Creta" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="year">Année de fabrication:</label>
+                <select id="year" name="year" required>
+                    {% for year in years|reverse %}
+                    <option value="{{ year }}">{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="present_price">Prix actuel (en DT):</label>
+                <input type="number" id="present_price" step="0.01" 
+                       name="present_price" required min="0"
+                       placeholder="Ex: 12.5">
+            </div>
+            
+            <div class="form-group">
+                <label for="kms">Kilométrage (km):</label>
+                <input type="number" id="kms" name="kms" required min="0"
+                       placeholder="Ex: 15000">
+            </div>
+            
+            <div class="form-group">
+                <label for="fuel_type">Type de carburant:</label>
+                <select id="fuel_type" name="fuel_type" required>
+                    {% for fuel in fuel_types %}
+                    <option value="{{ fuel }}">{{ fuel }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="seller_type">Type de vendeur:</label>
+                <select id="seller_type" name="seller_type" required>
+                    {% for seller in seller_types %}
+                    <option value="{{ seller }}">{{ seller }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="transmission">Transmission:</label>
+                <select id="transmission" name="transmission" required>
+                    {% for trans in transmissions %}
+                    <option value="{{ trans }}">{{ trans }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="owner">Nombre de propriétaires précédents:</label>
+                <select id="owner" name="owner" required>
+                    <option value="0">0 (Neuf)</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3+</option>
+                </select>
+            </div>
+            
+            <button type="submit">Estimer le prix</button>
+        </form>
+    </div>
+    
+    {% if prediction is not none %}
+    <div class="result-container">
+        <h3 class="result-title">Résultat de l'estimation</h3>
+        
+        {% if car_info %}
+        <div class="car-info">
+            <div class="info-item"><span class="info-label">Modèle:</span> {{ car_info.name }}</div>
+            <div class="info-item"><span class="info-label">Année:</span> {{ car_info.year }}</div>
+            <div class="info-item"><span class="info-label">Kilométrage:</span> {{ car_info.kms }} km</div>
+            <div class="info-item"><span class="info-label">Carburant:</span> {{ car_info.fuel }}</div>
+            <div class="info-item"><span class="info-label">Transmission:</span> {{ car_info.transmission }}</div>
+            <div class="info-item"><span class="info-label">Vendeur:</span> {{ car_info.seller }}</div>
+            <div class="info-item"><span class="info-label">Propriétaires:</span> {{ car_info.owner }}</div>
+            <div class="info-item"><span class="info-label">Prix actuel:</span> {{ car_info.present_price }} DT</div>
+        </div>
+        {% endif %}
+        
+        {% if prediction is string %}
+        <p class="error">Erreur: {{ prediction }}</p>
+        {% else %}
+        <div class="prediction">Prix estimé: {{ prediction }} DT</div>
+        <div class="info-item" style="text-align: center; font-size: 18px;">
+            Différence: {{ "%.2f"|format(prediction - car_info.present_price) }} DT
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</body>
+</html>
